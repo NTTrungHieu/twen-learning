@@ -1,0 +1,91 @@
+# =================================================================
+# 🧪 TWEN-LEARNING API TEST SUITE
+# Sử dụng với VS Code "REST Client" extension hoặc IntelliJ HTTP Client
+# =================================================================
+
+@baseUrl = http://localhost:3001/api
+
+### 1. Đăng ký tài khoản mới (Register)
+# @name register
+POST {{baseUrl}}/auth/register HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "hocvien.sieu-cap@twen.edu.vn",
+  "password": "mySecurePassword123",
+  "name": "Học Viên Siêu Cấp"
+}
+
+###
+
+### 2. Đăng nhập để nhận Access Token (Login)
+# @name login
+POST {{baseUrl}}/auth/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "hocvien.sieu-cap@twen.edu.vn",
+  "password": "mySecurePassword123"
+}
+
+###
+
+# Tự động trích xuất token sau khi thực hiện yêu cầu "login" phía trên để điền vào các API bên dưới
+@authToken = {{login.response.body.accessToken}}
+
+
+### 3. Lấy thông tin cá nhân (Profile) - JWT Protected
+# @name getProfile
+GET {{baseUrl}}/auth/profile HTTP/1.1
+Authorization: Bearer {{authToken}}
+
+###
+
+### 4. Gửi bài viết sửa lỗi tiếng Anh bằng AI (Writing Submit) - JWT Protected
+# @name submitWriting
+POST {{baseUrl}}/writing/submit HTTP/1.1
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "prompt": "Describe your favorite childhood memory",
+  "text": "Yesterday i go to the zoo and i see many beautifuler animals. My mother buy for me a big ice cream."
+}
+
+###
+
+
+# =================================================================
+# 📚 VOCAB MODULE ENDPOINTS (JWT Protected)
+# =================================================================
+
+### 5. Tự động sinh từ vựng bằng AI (OpenAI Vocab Generator)
+# @name generateVocabAdjective
+POST {{baseUrl}}/vocab/generate HTTP/1.1
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "word": "ubiquitous"
+}
+
+###
+
+### 6. Lấy danh sách từ vựng cần ôn tập hôm nay (Daily Review)
+# @name getDailyReviews
+GET {{baseUrl}}/vocab/daily HTTP/1.1
+Authorization: Bearer {{authToken}}
+
+###
+
+### 7. Gửi đánh giá tiến trình ghi nhớ (SRS - SM-2 Feedback)
+# @name submitVocabReview
+POST {{baseUrl}}/vocab/review HTTP/1.1
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "wordId": "d3b07384-d113-4e22-9016-3e848b49a37e", // Thay thế bằng wordId nhận được từ API 5 hoặc 6
+  "feedback": "easy" // Lựa chọn: "forgot", "hard", "easy", "super"
+}
+

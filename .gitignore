@@ -1,0 +1,48 @@
+# Dependency directories
+node_modules/
+jspm_packages/
+web_modules/
+
+# Build outputs and compilers
+dist/
+dist-schema/
+dist-spec/
+build/
+dist-server/
+*.tsbuildinfo
+
+# Environmental configurations
+.env
+.env.production
+.env.development
+.env.local
+.env.*.local
+
+# IDE and System Files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+
+# Diagnostic logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# AI agent workspace
+.agent/
+.gemini/
+
+# Temporary uploads and runtime generated files
+apps/api/public/uploads/*
+!apps/api/public/uploads/.gitkeep
+apps/api/tmp/
+.next/
+.turbo/
+

@@ -1,0 +1,51 @@
+{
+  "name": "@twen-learning/api",
+  "version": "1.0.0",
+  "description": "Twen Learning API Backend - NestJS",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "start": "node dist/apps/api/src/main.js",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest build && node --inspect --watch dist/apps/api/src/main.js",
+    "start:prod": "node dist/apps/api/src/main.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:cov": "jest --coverage",
+    "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "@nestjs/axios": "^3.0.1",
+    "@nestjs/common": "^10.0.0",
+    "@nestjs/config": "^3.0.0",
+    "@nestjs/core": "^10.0.0",
+    "@nestjs/jwt": "^10.1.0",
+    "@nestjs/passport": "^10.0.0",
+    "@nestjs/platform-express": "^10.0.0",
+    "@nestjs/typeorm": "^10.0.0",
+    "axios": "^1.6.2",
+    "cloudinary": "^2.10.0",
+    "google-translate-api-next": "latest",
+    "openai": "^6.39.0",
+    "passport": "^0.6.0",
+    "passport-jwt": "^4.0.1",
+    "pg": "^8.11.0",
+    "reflect-metadata": "^0.1.13",
+    "rxjs": "^7.8.1",
+    "ts-fsrs": "^5.3.3",
+    "typeorm": "^0.3.17",
+    "youtube-transcript": "^1.3.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^10.0.0",
+    "@nestjs/schematics": "^10.0.0",
+    "@nestjs/testing": "^10.0.0",
+    "@types/express": "^4.17.17",
+    "@types/multer": "^2.1.0",
+    "@types/node": "^20.3.1",
+    "@types/passport-jwt": "^3.0.9",
+    "typescript": "^5.1.3"
+  }
+}

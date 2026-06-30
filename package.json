@@ -1,0 +1,24 @@
+{
+  "name": "twen-learning",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cross-platform Language Learning App Monorepo (Web, Mobile, Backend)",
+  "workspaces": [
+    "apps/*",
+    "libs/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run --prefix apps/api start:dev",
+    "dev:web": "npm run --prefix apps/web dev",
+    "dev:admin": "npm run --prefix apps/admin dev",
+    "build:api": "npm run --prefix apps/api build",
+    "build:shared": "tsc --project libs/shared/tsconfig.lib.json",
+    "test": "npm run --prefix apps/api test"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "youtube-transcript": "^1.3.1"
+  }
+}
