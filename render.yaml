@@ -28,7 +28,6 @@ services:
   - type: web
     name: twen-learning-web
     runtime: static
-    plan: free
     buildCommand: npm install && npm run build:web
     staticPublishPath: ./apps/web/dist
     routes:
@@ -45,7 +44,6 @@ services:
   - type: web
     name: twen-learning-admin
     runtime: static
-    plan: free
     buildCommand: npm install && npm run build:admin
     staticPublishPath: ./apps/admin/dist
     routes:
