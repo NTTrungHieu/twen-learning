@@ -5,9 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { v2 as cloudinary } from 'cloudinary';
 import { ListeningLesson } from '../../modules/listening/entities/listening-lesson.entity';
 import { LessonSentence } from '../../modules/listening/entities/lesson-sentence.entity';
-import OpenAI from 'openai';
 import { extractVideoId, getYoutubeSubtitles } from '../../modules/listening/infrastructure/utils/youtube.util';
-import { ListeningAiHelper } from './helpers/listening-ai.helper';
 
 @Injectable()
 export class AdminListeningService {
@@ -19,7 +17,6 @@ export class AdminListeningService {
     @InjectRepository(LessonSentence)
     private readonly sentenceRepository: Repository<LessonSentence>,
     private readonly configService: ConfigService,
-    private readonly listeningAiHelper: ListeningAiHelper,
   ) {
     // Cấu hình Cloudinary từ Env values
     cloudinary.config({
@@ -59,7 +56,45 @@ export class AdminListeningService {
   }
 
   /**
-   * Tạo/Xem trước bài học Audio luyện nghe sử dụng OpenAI Whisper và Gemini 1.5 Pro
+   * Thuật toán phân tách dòng kịch bản chữ thủ công (Non-AI)
+   */
+  private parseRawScriptToSentences(rawScript: string, lessonType: string, blankCount = 1): any[] {
+    const lines = rawScript.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const result: any[] = [];
+    let currentTime = 0;
+
+    lines.forEach((line, index) => {
+      const words = line.split(/\s+/).filter(w => w.length > 0);
+      const estimatedDuration = Math.max(2, Math.round(words.length * 0.4 * 100) / 100);
+      const startTime = parseFloat(currentTime.toFixed(2));
+      const endTime = parseFloat((currentTime + estimatedDuration).toFixed(2));
+      currentTime += estimatedDuration;
+
+      let blanks: number[] = [];
+      if (lessonType === 'fill_blank' && words.length > 0) {
+        // Tự động tìm vị trí các từ dài nhất để đục lỗ (Rule-based)
+        const wordIndices = words.map((w, i) => ({ word: w.replace(/[^a-zA-Z]/g, ''), index: i }))
+                                 .filter(item => item.word.length >= 3)
+                                 .sort((a, b) => b.word.length - a.word.length);
+
+        blanks = wordIndices.slice(0, Math.min(blankCount, words.length)).map(item => item.index);
+      }
+
+      result.push({
+        sentenceIndex: index,
+        text: line,
+        startTime,
+        endTime,
+        blanks: blanks.length > 0 ? blanks : null,
+        translation: null,
+      });
+    });
+
+    return result;
+  }
+
+  /**
+   * Tạo/Xem trước bài học Audio thủ công
    */
   async createManualAudioLesson(
     title: string,
@@ -70,128 +105,18 @@ export class AdminListeningService {
     blankCount: number,
     isConfirmSave = false,
   ): Promise<any> {
-    // 1. Tải tệp Audio lên Cloudinary chỉ khi lưu trực tiếp (hoặc xác nhận lưu)
     let mediaUrl = '';
-    if (isConfirmSave) {
+    if (isConfirmSave && fileBuffer && fileBuffer.length > 0) {
       try {
         mediaUrl = await this.uploadAudioToCloudinary(fileBuffer);
-        this.logger.log(`✅ Upload audio lên Cloudinary thành công: ${mediaUrl}`);
       } catch (uploadError: any) {
         this.logger.error(`❌ Lỗi upload file audio lên Cloudinary: ${uploadError.message}`);
         throw new BadRequestException('Không thể tải file âm thanh lên server Cloudinary!');
       }
     }
 
-    let sentences: any[] = [];
+    const sentences = this.parseRawScriptToSentences(rawScript, lessonType, blankCount);
 
-    // Khởi tạo OpenAI SDK v4
-    const openaiKey = this.configService.get<string>('OPENAI_API_KEY');
-    
-    // Nếu có OpenAI API Key hợp lệ và không phải placeholder, thực hiện Whisper
-    if (openaiKey && !openaiKey.includes('placeholder')) {
-      try {
-        this.logger.log('🎙️ Đang gửi file âm thanh lên OpenAI Whisper API...');
-        const openai = new OpenAI({ apiKey: openaiKey });
-        
-        // Chuyển buffer sang file object bằng OpenAI.toFile()
-        const fileObj = await OpenAI.toFile(fileBuffer, 'audio.mp3', { type: 'audio/mpeg' });
-        
-        const transcription = await openai.audio.transcriptions.create({
-          file: fileObj,
-          model: 'whisper-1',
-          response_format: 'verbose_json',
-          timestamp_granularities: ['word'],
-        });
-
-        const segments = (transcription as any).segments;
-        const words = (transcription as any).words;
-
-        if (segments && segments.length > 0) {
-          this.logger.log(`✅ Whisper đã trích xuất thành công ${segments.length} phân đoạn (segments). Cắt câu theo dòng âm thanh OpenAI...`);
-          let sentenceIdx = 0;
-          for (const seg of segments) {
-            const textVal = seg.text.trim();
-            if (textVal) {
-              sentences.push({
-                sentenceIndex: sentenceIdx++,
-                text: textVal,
-                startTime: parseFloat(seg.start.toFixed(2)),
-                endTime: parseFloat(seg.end.toFixed(2)),
-              });
-            }
-          }
-        } else if (words && words.length > 0) {
-          this.logger.log(`✅ Whisper trích xuất được ${words.length} từ nhưng không có segments. Gom câu bằng khoảng lặng (silence-detection)...`);
-          let currentWords: { word: string; start: number; end: number }[] = [];
-          let sentenceIdx = 0;
-
-          for (let i = 0; i < words.length; i++) {
-            const w = words[i];
-            const prevW = i > 0 ? words[i - 1] : null;
-
-            const isSilenceGap = prevW ? (w.start - prevW.end > 1.0) : false;
-            const textVal = w.word.trim();
-            const isEndPunctuation = textVal.endsWith('.') || textVal.endsWith('?') || textVal.endsWith('!');
-            const isTooLong = currentWords.length >= 16;
-
-            if (currentWords.length > 0 && (isSilenceGap || isEndPunctuation || isTooLong)) {
-              if (isEndPunctuation && !isSilenceGap && !isTooLong) {
-                currentWords.push(w);
-              }
-
-              const sentenceText = currentWords.map(item => item.word.trim()).join(' ');
-              sentences.push({
-                sentenceIndex: sentenceIdx++,
-                text: sentenceText,
-                startTime: parseFloat(currentWords[0].start.toFixed(2)),
-                endTime: parseFloat(currentWords[currentWords.length - 1].end.toFixed(2)),
-              });
-
-              if (!isEndPunctuation || isSilenceGap || isTooLong) {
-                currentWords = [w];
-              } else {
-                currentWords = [];
-              }
-            } else {
-              currentWords.push(w);
-            }
-          }
-
-          if (currentWords.length > 0) {
-            const sentenceText = currentWords.map(item => item.word.trim()).join(' ');
-            sentences.push({
-              sentenceIndex: sentenceIdx++,
-              text: sentenceText,
-              startTime: parseFloat(currentWords[0].start.toFixed(2)),
-              endTime: parseFloat(currentWords[currentWords.length - 1].end.toFixed(2)),
-            });
-          }
-        }
-      } catch (whisperError: any) {
-        this.logger.error(`❌ Lỗi Whisper API: ${whisperError.message}. Tự động fallback sang bẻ câu bằng Gemini.`);
-      }
-    } else {
-      this.logger.warn('⚠️ OPENAI_API_KEY chưa được cấu hình hoặc là placeholder. Sử dụng fallback Gemini.');
-    }
-
-    // Nếu không có câu từ Whisper (hoặc lỗi), dùng bẻ câu tương đối bằng Gemini
-    if (sentences.length === 0) {
-      this.logger.log('🔄 Đang sử dụng phương pháp bẻ câu tương đối bằng Gemini Pro...');
-      sentences = await this.listeningAiHelper.processScriptWithGeminiProCombined(
-        rawScript,
-        lessonType,
-        blankCount,
-      );
-    } else {
-      // Dịch và đục lỗ từ vựng qua AI helper
-      sentences = await this.listeningAiHelper.translateAndBlankSentences(
-        sentences,
-        lessonType,
-        blankCount,
-      );
-    }
-
-    // 4. Đồng bộ và lưu Database / hoặc trả ra Preview
     if (isConfirmSave) {
       return this.saveLessonCombined(
         title,
@@ -203,7 +128,6 @@ export class AdminListeningService {
       );
     }
 
-    // Preview Mode
     return {
       title,
       difficulty,
@@ -215,9 +139,6 @@ export class AdminListeningService {
     };
   }
 
-  /**
-   * Tạo bài học Audio (.mp3) thủ công kết hợp
-   */
   async createAudioLesson(
     title: string,
     difficulty: 'Beginner' | 'Intermediate' | 'Advanced',
@@ -229,9 +150,6 @@ export class AdminListeningService {
     return this.createManualAudioLesson(title, difficulty, lessonType, fileBuffer, rawScript, blankCount, true);
   }
 
-  /**
-   * Tạo bài học Video YouTube tự động kết hợp
-   */
   async createVideoLesson(
     title: string,
     difficulty: 'Beginner' | 'Intermediate' | 'Advanced',
@@ -245,12 +163,24 @@ export class AdminListeningService {
     }
 
     const subtitles = await getYoutubeSubtitles(videoId, this.logger);
-
-    const sentences = await this.listeningAiHelper.processSubtitlesWithGeminiProCombined(
-      subtitles,
-      lessonType,
-      blankCount,
-    );
+    const sentences = subtitles.map((sub, index) => {
+      const words = sub.text.split(/\s+/);
+      let blanks: number[] = [];
+      if (lessonType === 'fill_blank' && words.length > 0) {
+        const wordIndices = words.map((w, i) => ({ word: w.replace(/[^a-zA-Z]/g, ''), index: i }))
+                                 .filter(item => item.word.length >= 3)
+                                 .sort((a, b) => b.word.length - a.word.length);
+        blanks = wordIndices.slice(0, Math.min(blankCount, words.length)).map(item => item.index);
+      }
+      return {
+        sentenceIndex: index,
+        text: sub.text,
+        startTime: parseFloat(sub.start.toFixed(2)),
+        endTime: parseFloat((sub.start + sub.duration).toFixed(2)),
+        blanks: blanks.length > 0 ? blanks : null,
+        translation: null,
+      };
+    });
 
     return this.saveLessonCombined(
       title,
@@ -262,9 +192,6 @@ export class AdminListeningService {
     );
   }
   
-  /**
-   * Tạo bản xem trước (preview) bài học Audio (.mp3) thủ công kết hợp mà không lưu vào Database
-   */
   async previewAudioLesson(
     title: string,
     difficulty: 'Beginner' | 'Intermediate' | 'Advanced',
@@ -276,9 +203,6 @@ export class AdminListeningService {
     return this.createManualAudioLesson(title, difficulty, lessonType, fileBuffer, rawScript, blankCount, false);
   }
 
-  /**
-   * Tạo bản xem trước (preview) bài học Video YouTube tự động kết hợp mà không lưu vào Database
-   */
   async previewVideoLesson(
     title: string,
     difficulty: 'Beginner' | 'Intermediate' | 'Advanced',
@@ -292,12 +216,24 @@ export class AdminListeningService {
     }
 
     const subtitles = await getYoutubeSubtitles(videoId, this.logger);
-
-    const sentences = await this.listeningAiHelper.processSubtitlesWithGeminiProCombined(
-      subtitles,
-      lessonType,
-      blankCount,
-    );
+    const sentences = subtitles.map((sub, index) => {
+      const words = sub.text.split(/\s+/);
+      let blanks: number[] = [];
+      if (lessonType === 'fill_blank' && words.length > 0) {
+        const wordIndices = words.map((w, i) => ({ word: w.replace(/[^a-zA-Z]/g, ''), index: i }))
+                                 .filter(item => item.word.length >= 3)
+                                 .sort((a, b) => b.word.length - a.word.length);
+        blanks = wordIndices.slice(0, Math.min(blankCount, words.length)).map(item => item.index);
+      }
+      return {
+        sentenceIndex: index,
+        text: sub.text,
+        startTime: parseFloat(sub.start.toFixed(2)),
+        endTime: parseFloat((sub.start + sub.duration).toFixed(2)),
+        blanks: blanks.length > 0 ? blanks : null,
+        translation: null,
+      };
+    });
 
     return {
       title,
@@ -310,9 +246,6 @@ export class AdminListeningService {
     };
   }
 
-  /**
-   * Tạo bản xem trước (preview) bài học từ tệp phụ đề SRT đã parse
-   */
   async previewSrtLesson(
     title: string,
     difficulty: 'Beginner' | 'Intermediate' | 'Advanced',
@@ -322,20 +255,36 @@ export class AdminListeningService {
     parsedSentences: any[],
     blankCount: number,
   ): Promise<any> {
-    return this.listeningAiHelper.previewSrtLesson(
+    const sentences = parsedSentences.map((sent, index) => {
+      const words = (sent.text || '').split(/\s+/);
+      let blanks = sent.blanks || [];
+      if (lessonType === 'fill_blank' && blanks.length === 0 && words.length > 0) {
+        const wordIndices = words.map((w: string, i: number) => ({ word: w.replace(/[^a-zA-Z]/g, ''), index: i }))
+                                 .filter((item: any) => item.word.length >= 3)
+                                 .sort((a: any, b: any) => b.word.length - a.word.length);
+        blanks = wordIndices.slice(0, Math.min(blankCount, words.length)).map((item: any) => item.index);
+      }
+      return {
+        sentenceIndex: index,
+        text: sent.text,
+        startTime: parseFloat((sent.startTime || 0).toFixed(2)),
+        endTime: parseFloat((sent.endTime || 0).toFixed(2)),
+        blanks: blanks.length > 0 ? blanks : null,
+        translation: sent.translation || null,
+      };
+    });
+
+    return {
       title,
       difficulty,
-      lessonType,
       mediaType,
+      lessonType,
       mediaUrl,
-      parsedSentences,
-      blankCount,
-    );
+      origin: mediaType === 'video' ? 'youtube' : 'manual',
+      sentences,
+    };
   }
 
-  /**
-   * Lấy danh sách toàn bộ bài học
-   */
   async getAllLessons(difficulty?: string, type?: string, search?: string): Promise<ListeningLesson[]> {
     const query = this.lessonRepository.createQueryBuilder('lesson')
       .leftJoinAndSelect('lesson.sentences', 'sentence')
@@ -357,9 +306,6 @@ export class AdminListeningService {
     return query.getMany();
   }
 
-  /**
-   * Lấy chi tiết bài học theo ID
-   */
   async getLessonById(id: string): Promise<ListeningLesson> {
     const lesson = await this.lessonRepository.findOne({
       where: { id },
@@ -370,7 +316,6 @@ export class AdminListeningService {
       throw new BadRequestException('Không tìm thấy bài học!');
     }
 
-    // Đảm bảo sentences sắp xếp theo index tăng dần
     if (lesson.sentences) {
       lesson.sentences.sort((a, b) => a.sentenceIndex - b.sentenceIndex);
     }
@@ -378,13 +323,9 @@ export class AdminListeningService {
     return lesson;
   }
 
-  /**
-   * Cập nhật bài học
-   */
   async updateLesson(id: string, updateData: any): Promise<ListeningLesson> {
     const lesson = await this.getLessonById(id);
 
-    // Cập nhật các trường chính của lesson
     lesson.title = updateData.title;
     lesson.difficulty = updateData.difficulty;
     lesson.type = updateData.type;
@@ -395,7 +336,6 @@ export class AdminListeningService {
 
     const savedLesson = await this.lessonRepository.save(lesson);
 
-    // Xóa các câu cũ và ghi đè câu mới
     await this.sentenceRepository.delete({ lessonId: id });
 
     if (updateData.sentences && Array.isArray(updateData.sentences)) {
@@ -416,18 +356,12 @@ export class AdminListeningService {
     return this.getLessonById(id);
   }
 
-  /**
-   * Xóa bài học
-   */
   async deleteLesson(id: string): Promise<void> {
     const lesson = await this.getLessonById(id);
     await this.sentenceRepository.delete({ lessonId: id });
     await this.lessonRepository.remove(lesson);
   }
 
-  /**
-   * Lưu bài học kết hợp sạch vào Postgres
-   */
   async saveLessonCombined(
     title: string,
     difficulty: 'Beginner' | 'Intermediate' | 'Advanced',
@@ -447,7 +381,7 @@ export class AdminListeningService {
         difficulty,
         mediaType,
         lessonType,
-        type: mediaType === 'video' ? 'video' : 'dictation', // for backwards compatibility
+        type: mediaType === 'video' ? 'video' : 'dictation',
         mediaUrl,
         origin: mediaType === 'video' ? 'youtube' : 'manual',
         description: `Bài học luyện nghe ${lessonType === 'dictation' ? 'Chép chính tả' : 'Điền khuyết'} trên nền ${mediaType === 'audio' ? 'Audio' : 'Video YouTube'}.`,

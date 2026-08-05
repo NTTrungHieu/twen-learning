@@ -15,7 +15,6 @@ import { LessonSentence } from './modules/listening/entities/lesson-sentence.ent
 import { UserListeningProgress } from './modules/listening/entities/user-listening-progress.entity';
 
 
-import { GeminiModule } from './modules/gemini/gemini.module';
 import { AdminModule } from './admin/admin.module';
 
 @Module({
@@ -63,7 +62,6 @@ import { AdminModule } from './admin/admin.module';
     WritingModule,
     VocabModule,
     ListeningModule,
-    GeminiModule,
     AdminModule,
   ],
 })

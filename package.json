@@ -11,8 +11,11 @@
     "dev:api": "npm run --prefix apps/api start:dev",
     "dev:web": "npm run --prefix apps/web dev",
     "dev:admin": "npm run --prefix apps/admin dev",
-    "build:api": "npm run --prefix apps/api build",
     "build:shared": "tsc --project libs/shared/tsconfig.lib.json",
+    "build:api": "npm run build:shared && npm run --prefix apps/api build",
+    "start:api": "npm run --prefix apps/api start:prod",
+    "build:web": "npm run build:shared && npm run --prefix apps/web build",
+    "build:admin": "npm run build:shared && npm run --prefix apps/admin build",
     "test": "npm run --prefix apps/api test"
   },
   "devDependencies": {

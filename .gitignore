@@ -10,6 +10,7 @@ dist-spec/
 build/
 dist-server/
 *.tsbuildinfo
+docs/
 
 # Environmental configurations
 .env

@@ -69,14 +69,14 @@ export function AdminListeningYoutubeForm({
           <Youtube className="absolute left-3 text-rose-500" size={16} />
         </div>
         <p className="text-[10px] font-semibold text-slate-400 mt-1">
-          Hệ thống sẽ tự bóc tách phụ đề gốc trên YouTube, sau đó dịch và đục lỗ bằng Gemini.
+          Hệ thống sẽ bóc tách phụ đề trên YouTube và tạo mốc câu hỗ trợ luyện nghe.
         </p>
       </div>
 
       <button type="submit" disabled={loading}
         className="w-full flex items-center justify-center gap-1.5 py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black text-xs shadow-md active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none">
         <Sparkles size={14} />
-        {loading ? 'ĐANG CÀO PHỤ ĐỀ & DỊCH AI...' : 'AI TỰ ĐỘNG PHÂN TÍCH VÀ CÀO DỮ LIỆU'}
+        {loading ? 'ĐANG CÀO PHỤ ĐỀ YOUTUBE...' : 'TRÍCH XUẤT VÀ TẠO BÀI HỌC'}
       </button>
     </form>
   );

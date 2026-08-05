@@ -141,8 +141,8 @@ export const AddWordModal: React.FC<AddWordModalProps> = ({ isOpen, onClose, onW
                   <Sparkles size={18} />
                 </div>
                 <div>
-                  <h3 className="text-sm font-black text-slate-800 tracking-tight leading-none">Gemini 1.5 Flash Preview</h3>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Dịch tự động AI & Từ Điển</p>
+                  <h3 className="text-sm font-black text-slate-800 tracking-tight leading-none">Tra Cứu Từ Vựng Trực Tuyến</h3>
+                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Từ Điển Song Ngữ & Nhập Liệu</p>
                 </div>
               </div>
               <button

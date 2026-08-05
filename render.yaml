@@ -1,0 +1,59 @@
+# Render Blueprint Configuration for Twen-Learning System (Backend API + Web Apps)
+services:
+  # ==========================================
+  # 1. BACKEND WEB SERVICE (NestJS API)
+  # ==========================================
+  - type: web
+    name: twen-learning-api
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm install && npm run build:api
+    startCommand: npm run start:api
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION
+        value: "7d"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: USE_MOCK_AI
+        value: "false"
+
+  # ==========================================
+  # 2. FRONTEND LEARNER WEB APP (React + Vite)
+  # ==========================================
+  - type: web
+    name: twen-learning-web
+    runtime: static
+    region: singapore
+    plan: free
+    buildCommand: npm install && npm run build:web
+    staticPublishPath: ./apps/web/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+
+  # ==========================================
+  # 3. FRONTEND ADMIN CMS (React + Vite)
+  # ==========================================
+  - type: web
+    name: twen-learning-admin
+    runtime: static
+    region: singapore
+    plan: free
+    buildCommand: npm install && npm run build:admin
+    staticPublishPath: ./apps/admin/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false

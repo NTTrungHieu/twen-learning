@@ -32,11 +32,11 @@ export default function WritingPage() {
           <PenTool size={20} />
         </div>
         <h3 className="text-2xl font-black text-slate-800 tracking-tight">
-          Giáo Viên Sửa Bài Viết AI
+          Công Cụ Phân Tích & Sửa Bài Viết
         </h3>
       </div>
       <p className="text-sm text-slate-500 font-medium mb-8 leading-relaxed">
-        Nộp bài viết tiếng Anh của bạn dựa trên đề tài bất kỳ, Trí tuệ nhân tạo GPT sẽ chấm lỗi ngữ pháp, cấu trúc và đưa ra giải pháp sửa đổi cực kỳ cặn kẽ!
+        Nộp bài viết tiếng Anh của bạn dựa trên đề tài bất kỳ, hệ thống sẽ phân tích các chỉ số cấu trúc, tính điểm kỹ thuật và chỉ ra các lỗi cần chỉnh sửa!
       </p>
 
       <form onSubmit={handleWritingSubmit} className="space-y-5">
@@ -68,7 +68,7 @@ export default function WritingPage() {
           disabled={submitWritingMutation.isPending}
           className="w-full bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-sm py-4 rounded-2xl transition-all shadow-lg shadow-slate-800/15 active:scale-[0.99] disabled:opacity-50"
         >
-          {submitWritingMutation.isPending ? '⏳ Giáo sư AI đang phân tích lỗi ngữ pháp...' : '🚀 Nộp bài & Nhận nhận xét'}
+          {submitWritingMutation.isPending ? '⏳ Đang phân tích bài viết...' : '🚀 Nộp bài & Nhận đánh giá'}
         </button>
       </form>
 

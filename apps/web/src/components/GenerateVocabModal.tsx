@@ -57,8 +57,8 @@ export default function GenerateVocabModal({ isOpen, onClose, onVocabGenerated }
                   <Sparkles size={20} />
                 </div>
                 <div>
-                  <h3 className="text-xl font-black text-slate-800 tracking-tight leading-none">AI Generate Chủ Đề</h3>
-                  <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">Tạo bộ từ vựng tự động</p>
+                  <h3 className="text-xl font-black text-slate-800 tracking-tight leading-none">Tạo Chủ Đề Từ Vựng</h3>
+                  <p className="text-xs font-bold text-slate-400 mt-1 uppercase tracking-wider">Tạo bộ từ vựng chủ đề mới</p>
                 </div>
               </div>
               <button 
@@ -73,22 +73,22 @@ export default function GenerateVocabModal({ isOpen, onClose, onVocabGenerated }
             <div className="p-6">
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Chủ đề & Yêu cầu (Prompt):</label>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Tên chủ đề & Mô tả:</label>
                   <textarea
                     autoFocus
                     value={prompt}
                     onChange={(e) => setPrompt(e.target.value)}
                     disabled={isGenerating}
                     rows={3}
-                    placeholder="Ví dụ: Tạo từ vựng giao tiếp tại sân bay..."
+                    placeholder="Ví dụ: Từ vựng tiếng Anh chuyên ngành..."
                     className="w-full px-4 py-3 rounded-2xl border-2 border-slate-100 focus:border-amber-300 focus:outline-none font-semibold text-slate-700 text-sm transition-all bg-slate-50/50 disabled:opacity-50"
                     required
                   />
-                  <p className="text-[10px] text-slate-400 mt-2 font-medium">Mẹo: Hệ thống sẽ tự kiểm tra và không sinh các từ đã có trong thư viện của bạn.</p>
+                  <p className="text-[10px] text-slate-400 mt-2 font-medium">Bộ từ vựng mới sẽ được khởi tạo trong thư viện của bạn.</p>
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Số lượng từ muốn tạo:</label>
+                  <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Số lượng từ đề xuất:</label>
                   <div className="flex items-center gap-3">
                     <input
                       type="number"
@@ -113,12 +113,12 @@ export default function GenerateVocabModal({ isOpen, onClose, onVocabGenerated }
                     {isGenerating ? (
                       <>
                         <Loader2 size={18} className="animate-spin" />
-                        <span>⏳ AI đang khởi tạo (Có thể mất 10-20s)...</span>
+                        <span>⏳ Đang khởi tạo chủ đề...</span>
                       </>
                     ) : (
                       <>
                         <Sparkles size={18} />
-                        <span>✨ Generate Ngay</span>
+                        <span>Tạo Chủ Đề Mới</span>
                       </>
                     )}
                   </button>

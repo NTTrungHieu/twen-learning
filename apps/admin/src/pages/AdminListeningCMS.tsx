@@ -827,7 +827,7 @@ export default function AdminListeningCMS() {
             Hệ Thống Biên Soạn Bài Nghe Admin
           </h1>
           <p className="text-xs font-semibold text-slate-500 mt-1">
-            Khởi tạo, sửa đổi và hiệu chỉnh mốc thời gian bài học nghe cực kỳ chính xác cùng Gemini AI & SRT.
+            Khởi tạo, sửa đổi và hiệu chỉnh mốc thời gian bài học nghe trực quan cùng trình đọc kịch bản & phụ đề SRT.
           </p>
         </div>
         <div className="flex items-center gap-3">
