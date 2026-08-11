@@ -9,12 +9,12 @@ interface AuthPageProps {
 
 export default function AuthPage({ onAuthSuccess }: AuthPageProps) {
   const [isLogin, setIsLogin] = useState<boolean>(true);
-  
+
   // Form fields
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [name, setName] = useState<string>('');
-  
+
   // UI states
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +38,7 @@ export default function AuthPage({ onAuthSuccess }: AuthPageProps) {
     setError(null);
     setLoading(true);
 
-    const url = isLogin 
+    const url = isLogin
       ? `${API_BASE_URL}/auth/login`
       : `${API_BASE_URL}/auth/register`;
 
@@ -107,21 +107,19 @@ export default function AuthPage({ onAuthSuccess }: AuthPageProps) {
           <div className="flex bg-slate-950/60 p-1.5 rounded-2xl border border-slate-800/40 mb-8 relative">
             <button
               onClick={() => setIsLogin(true)}
-              className={`flex-1 py-3 text-sm font-black rounded-xl transition-all duration-200 z-10 ${
-                isLogin ? 'text-white' : 'text-slate-500 hover:text-slate-300'
-              }`}
+              className={`flex-1 py-3 text-sm font-black rounded-xl transition-all duration-200 z-10 ${isLogin ? 'text-white' : 'text-slate-500 hover:text-slate-300'
+                }`}
             >
               Đăng nhập
             </button>
             <button
               onClick={() => setIsLogin(false)}
-              className={`flex-1 py-3 text-sm font-black rounded-xl transition-all duration-200 z-10 ${
-                !isLogin ? 'text-white' : 'text-slate-500 hover:text-slate-300'
-              }`}
+              className={`flex-1 py-3 text-sm font-black rounded-xl transition-all duration-200 z-10 ${!isLogin ? 'text-white' : 'text-slate-500 hover:text-slate-300'
+                }`}
             >
               Đăng ký
             </button>
-            
+
             {/* Animated Tab Background Indicator */}
             <fm.div
               layout
@@ -236,6 +234,12 @@ export default function AuthPage({ onAuthSuccess }: AuthPageProps) {
               )}
             </fm.button>
           </form>
+          {/* Demo Credentials */}
+          <div className="mt-8 pt-6 border-t border-slate-700/50 text-center">
+            <p className="text-xs text-slate-400">
+              Demo Credentials: <span className="text-slate-200 font-mono">hieu.dev@twentify.com / 123</span>
+            </p>
+          </div>
         </div>
       </fm.div>
     </div>
